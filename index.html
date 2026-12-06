@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>استعلام بيانات الحساب الموحد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-hover: #0a365c;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      padding: 28px;
+      border: 1px solid var(--border);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      color: var(--primary);
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .search-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      text-align: center;
+      letter-spacing: 1px;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-search {
+      width: 100%;
+      padding: 14px;
+      background-color: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-search:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-search:active {
+      transform: scale(0.99);
+    }
+
+    .btn-search:disabled {
+      background-color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .status-msg {
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .status-error {
+      background-color: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .status-loading {
+      background-color: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    #resultWrapper {
+      display: none;
+      margin-top: 10px;
+    }
+
+    #captureCard {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-badge {
+      background-color: var(--primary);
+      color: #fff;
+      text-align: center;
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 18px;
+    }
+
+    .data-row {
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+    }
+
+    .data-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .data-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .data-value-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .data-value {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    .ltr-text {
+      direction: ltr;
+      text-align: right;
+      font-family: monospace, 'Cairo', sans-serif;
+      font-size: 1.05rem;
+    }
+
+    .copy-btn {
+      background: #e2e8f0;
+      border: none;
+      color: #334155;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .copy-btn:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-download {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px;
+      background-color: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+
+    .btn-download:hover {
+      background-color: var(--accent-hover);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h1>الاستعلام عن بيانات الحساب</h1>
+      <p>أدخل الرقم القومي المكون من 14 رقماً (بالعربية أو الإنجليزية)</p>
+    </div>
+
+    <div class="search-box">
+      <input 
+        type="text" 
+        id="nidInput" 
+        maxlength="14" 
+        placeholder="اكتب الرقم القومي هنا..." 
+        inputmode="numeric"
+        autocomplete="off"
+      >
+      <button type="button" class="btn-search" id="searchBtn">بحث واستعلام</button>
+    </div>
+
+    <div id="statusBox" class="status-msg"></div>
+
+    <!-- قسم عرض النتيجة وتحميل الصورة -->
+    <div id="resultWrapper">
+      <div id="captureCard">
+        <div class="card-badge">بيانات الحساب الإلكتروني</div>
+
+        <div class="data-row">
+          <span class="data-label">الاسم بالكامل</span>
+          <div class="data-value-box">
+            <span class="data-value" id="resName">-</span>
+          </div>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">الرقم القومي</span>
+          <div class="data-value-box">
+            <span class="data-value ltr-text" id="resNid">-</span>
+            <button type="button" class="copy-btn" data-html2canvas-ignore="true" onclick="copyText('resNid', this)">نسخ</button>
+          </div>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">الكود</span>
+          <div class="data-value-box">
+            <span class="data-value ltr-text" id="resCode">-</span>
+            <button type="button" class="copy-btn" data-html2canvas-ignore="true" onclick="copyText('resCode', this)">نسخ</button>
+          </div>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">البريد الإلكتروني</span>
+          <div class="data-value-box">
+            <span class="data-value ltr-text" id="resEmail">-</span>
+            <button type="button" class="copy-btn" data-html2canvas-ignore="true" onclick="copyText('resEmail', this)">نسخ</button>
+          </div>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">كلمة المرور</span>
+          <div class="data-value-box">
+            <span class="data-value ltr-text" id="resPass">-</span>
+            <button type="button" class="copy-btn" data-html2canvas-ignore="true" onclick="copyText('resPass', this)">نسخ</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-download" id="downloadBtn">
+        <span>📥 تحميل البطاقة كصورة (PNG)</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyzteHlZMbz8svk0UupYFQ9gIr_oYViOLJLmTvIqHKCnhuAeAcEpnAGjdtemwK2b7ab/exec";
+    
+    const nidInput = document.getElementById("nidInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    // تحويل الأرقام العربية والفارسية إلى إنجليزية وتصفية أي رموز أخرى
+    function normalizeNumbers(str) {
+      if (str === null || str === undefined) return "";
+      return str
+        .toString()
+        .replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660)
+        .replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0)
+        .replace(/[^0-9]/g, '');
+    }
+
+    nidInput.addEventListener("input", function () {
+      this.value = normalizeNumbers(this.value);
+    });
+
+    nidInput.addEventListener("keypress", function (e) {
+      if (e.key === "Enter") {
+        searchData();
+      }
+    });
+
+    searchBtn.addEventListener("click", searchData);
+    downloadBtn.addEventListener("click", downloadCardImage);
+
+    function showStatus(msg, type) {
+      const statusBox = document.getElementById("statusBox");
+      statusBox.textContent = msg;
+      statusBox.className = "status-msg " + (type === "error" ? "status-error" : "status-loading");
+      statusBox.style.display = "block";
+    }
+
+    function hideStatus() {
+      document.getElementById("statusBox").style.display = "none";
+    }
+
+    async function searchData() {
+      const nid = normalizeNumbers(nidInput.value.trim());
+      const resultWrapper = document.getElementById("resultWrapper");
+
+      resultWrapper.style.display = "none";
+
+      if (nid.length !== 14) {
+        showStatus("⚠️ يرجى إدخال الرقم القومي صحيحاً (14 رقماً).", "error");
+        return;
+      }
+
+      searchBtn.disabled = true;
+      searchBtn.textContent = "جاري البحث...";
+      showStatus("⏳ جاري سحب البيانات من قاعدة البيانات...", "loading");
+
+      try {
+        const url = `${SCRIPT_URL}?nid=${encodeURIComponent(nid)}&nationalId=${encodeURIComponent(nid)}&id=${encodeURIComponent(nid)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+
+        let code = "", name = "", foundNid = "", email = "", password = "";
+        let isFound = false;
+
+        // الحالة 1: إذا كان السكربت يرجع مصفوفة صفوف الشيت مباشرة [[A, B, C, D, E, F, G], ...]
+        const rows = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : null);
+        
+        if (rows && rows.length > 0 && Array.isArray(rows[0])) {
+          // البحث في العمود C (index 2)
+          const matchedRow = rows.find(row => normalizeNumbers(row[2]) === nid);
+          if (matchedRow) {
+            isFound = true;
+            code     = matchedRow[0] || "-"; // عمود A
+            name     = matchedRow[1] || "-"; // عمود B
+            foundNid = normalizeNumbers(matchedRow[2]) || nid; // عمود C
+            email    = matchedRow[5] || "-"; // عمود F
+            password = matchedRow[6] || "-"; // عمود G
+          }
+        } 
+        // الحالة 2: إذا كان السكربت يرجع كائن (Object) أو مصفوفة كائنات
+        else {
+          let record = null;
+          if (Array.isArray(data)) {
+            record = data.find(r => normalizeNumbers(r.nid || r.nationalId || r["الرقم القومي"] || r.C || "") === nid);
+          } else if (data && (data.status === "success" || data.found || data.data)) {
+            record = data.data || data;
+          } else if (data && typeof data === "object" && !data.error && data.status !== "error") {
+            record = data;
+          }
+
+          if (record && (record.name || record["الاسم"] || record.code || record["الكود"] || record.B || record.A)) {
+            isFound = true;
+            code     = record.code || record["الكود"] || record.A || "-";
+            name     = record.name || record["الاسم"] || record.B || "-";
+            foundNid = normalizeNumbers(record.nid || record.nationalId || record["الرقم القومي"] || record.C || nid);
+            email    = record.email || record["البريد الإلكتروني"] || record["البريد الالكتروني"] || record.F || "-";
+            password = record.password || record.pass || record["كلمة المرور"] || record.G || "-";
+          }
+        }
+
+        if (!isFound) {
+          showStatus((data && data.message) ? data.message : "❌ لم يتم العثور على بيانات مسجلة بهذا الرقم القومي.", "error");
+        } else {
+          hideStatus();
+          document.getElementById("resName").textContent  = name;
+          document.getElementById("resNid").textContent   = foundNid;
+          document.getElementById("resCode").textContent  = code;
+          document.getElementById("resEmail").textContent = email;
+          document.getElementById("resPass").textContent  = password;
+          
+          resultWrapper.style.display = "block";
+        }
+      } catch (err) {
+        console.error(err);
+        showStatus("⚠️ حدث خطأ أثناء الاتصال بالسكربت، تأكد من إعدادات النشر (Anyone).", "error");
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = "بحث واستعلام";
+      }
+    }
+
+    function copyText(elementId, btn) {
+      const text = document.getElementById(elementId).textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const originalText = btn.textContent;
+        btn.textContent = "تم النسخ ✓";
+        btn.style.background = "#10b981";
+        btn.style.color = "#fff";
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.style.background = "";
+          btn.style.color = "";
+        }, 1500);
+      });
+    }
+
+    function downloadCardImage() {
+      const card = document.getElementById("captureCard");
+      const studentName = document.getElementById("resName").textContent.trim();
+      const fileName = studentName && studentName !== "-" ? `بيانات_${studentName}.png` : "بيانات_الحساب.png";
+
+      html2canvas(card, {
+        scale: 3,
+        backgroundColor: "#ffffff",
+        useCORS: true
+      }).then(canvas => {
+        const link = document.createElement("a");
+        link.download = fileName;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+    }
+  </script>
+
+</body>
+</html>
